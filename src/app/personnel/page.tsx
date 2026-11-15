@@ -19,6 +19,12 @@ import {
   Person as PersonIcon,
   FilterList as FilterListIcon,
   Search as SearchIcon,
+  SwapVert as SwapVertIcon,
+  KeyboardArrowUp as KeyboardArrowUpIcon,
+  KeyboardArrowDown as KeyboardArrowDownIcon,
+  Save as SaveIcon,
+  FormatListNumbered as FormatListNumberedIcon,
+  Sort as SortIcon,
 } from '@mui/icons-material';
 import { Box, Button, Pagination, Select, MenuItem, SelectChangeEvent } from '@mui/material';
 import PageHeader from '@/components/layout/PageHeader';
@@ -104,7 +110,7 @@ function ExcelImportModal({
         <div className="modal-handle" />
         <div className="flex-between mb-4">
           <h2 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 4 }}><BarChartIcon fontSize="small" /> Import จาก Excel</h2>
-          <button className="btn-icon btn-sm" onClick={onClose}>✕</button>
+          <button className="btn-icon btn-sm" onClick={onClose}><CloseIcon fontSize="small" /></button>
         </div>
 
         {/* Step Indicator */}
@@ -247,7 +253,7 @@ function PersonnelModal({
           <h2 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 4 }}>
             {person?.firstName ? <><EditIcon fontSize="small" /> แก้ไข</> : <><AddIcon fontSize="small" /> เพิ่มกำลังพล</>}
           </h2>
-          <button className="btn-icon btn-sm" onClick={onClose}>✕</button>
+          <button className="btn-icon btn-sm" onClick={onClose}><CloseIcon fontSize="small" /></button>
         </div>
 
         <div className="grid-2">
@@ -350,6 +356,9 @@ function PersonnelPageInner() {
   const [searchText, setSearchText] = useState('');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [reorderMode, setReorderMode] = useState(false);
+  const [reorderList, setReorderList] = useState<Personnel[]>([]);
+  const [reorderBatch, setReorderBatch] = useState<number | 'all'>('all');
 
   useEffect(() => {
     setPage(1);
@@ -464,6 +473,89 @@ function PersonnelPageInner() {
     showToast(`เพิ่ม ${newList.length} รายชื่อสำเร็จ`);
   };
 
+  // ==================== Reorder Handlers ====================
+  const enterReorderMode = () => {
+    const sorted = [...personnel].sort((a, b) => {
+      const yearA = (a.batch || 0) % 100, yearB = (b.batch || 0) % 100;
+      const termA = Math.floor((a.batch || 0) / 100), termB = Math.floor((b.batch || 0) / 100);
+      if (yearA !== yearB) return yearA - yearB;
+      if (termA !== termB) return termA - termB;
+      return (a.num || 0) - (b.num || 0);
+    });
+    setReorderList(sorted);
+    setReorderBatch('all');
+    setReorderMode(true);
+  };
+
+  const reorderFiltered = reorderBatch === 'all'
+    ? reorderList
+    : reorderList.filter(p => p.batch === reorderBatch);
+
+  const handleReorderMove = (id: string, direction: 'up' | 'down') => {
+    setReorderList(prev => {
+      const list = [...prev];
+      const visibleIds = (reorderBatch === 'all' ? list : list.filter(p => p.batch === reorderBatch)).map(p => p.id);
+      const visibleIdx = visibleIds.indexOf(id);
+      if (visibleIdx < 0) return prev;
+      const swapVisibleIdx = direction === 'up' ? visibleIdx - 1 : visibleIdx + 1;
+      if (swapVisibleIdx < 0 || swapVisibleIdx >= visibleIds.length) return prev;
+      const realIdxA = list.findIndex(p => p.id === visibleIds[visibleIdx]);
+      const realIdxB = list.findIndex(p => p.id === visibleIds[swapVisibleIdx]);
+      [list[realIdxA], list[realIdxB]] = [list[realIdxB], list[realIdxA]];
+      return list;
+    });
+  };
+
+  const handleAutoSort = (mode: string) => {
+    setReorderList(prev => {
+      const list = [...prev];
+      list.sort((a, b) => {
+        switch (mode) {
+          case 'batch_name': {
+            const yA = (a.batch || 0) % 100, yB = (b.batch || 0) % 100;
+            if (yA !== yB) return yA - yB;
+            return `${a.firstName}${a.lastName}`.localeCompare(`${b.firstName}${b.lastName}`, 'th');
+          }
+          case 'batch_num': {
+            const yA = (a.batch || 0) % 100, yB = (b.batch || 0) % 100;
+            const tA = Math.floor((a.batch || 0) / 100), tB = Math.floor((b.batch || 0) / 100);
+            if (yA !== yB) return yA - yB;
+            if (tA !== tB) return tA - tB;
+            return (a.num || 0) - (b.num || 0);
+          }
+          case 'duty_count':
+            return (a.dutyCount || 0) - (b.dutyCount || 0);
+          case 'name':
+            return `${a.firstName}${a.lastName}`.localeCompare(`${b.firstName}${b.lastName}`, 'th');
+          default: return 0;
+        }
+      });
+      return list;
+    });
+  };
+
+  const handleRenumber = () => {
+    setReorderList(prev => {
+      let counter = 0;
+      return prev.map(p => {
+        if (p.rank === 'พลฯ') { counter++; return { ...p, num: counter }; }
+        return { ...p, num: 0 };
+      });
+    });
+    showToast('รีเซ็ตเลขคิวแล้ว');
+  };
+
+  const handleReorderSave = async () => {
+    setPersonnel(reorderList);
+    setReorderMode(false);
+    await savePersonnel(reorderList);
+  };
+
+  const handleReorderCancel = () => {
+    setReorderMode(false);
+    setReorderList([]);
+  };
+
   return (
     <>
 
@@ -479,31 +571,241 @@ function PersonnelPageInner() {
 
       <Box sx={{ maxWidth: 1200, mx: 'auto', pb: 10 }}>
         <div className="content-area">
-          <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-            <div style={{ flex: 1, position: 'relative' }}>
-              <SearchIcon style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)', fontSize: 20 }} />
-              <input
-                className="input" placeholder="ค้นหาชื่อ..."
-                value={searchText} onChange={e => setSearchText(e.target.value)}
-                style={{ width: '100%', paddingLeft: 40 }}
-              />
+          {!reorderMode ? (
+            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+              <div style={{ flex: 1, position: 'relative' }}>
+                <SearchIcon style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)', fontSize: 20 }} />
+                <input
+                  className="input" placeholder="ค้นหาชื่อ..."
+                  value={searchText} onChange={e => setSearchText(e.target.value)}
+                  style={{ width: '100%', paddingLeft: 40 }}
+                />
+              </div>
+              <button 
+                className={`btn ${activeFiltersCount > 0 ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() => setShowFilterModal(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 16px', border: activeFiltersCount > 0 ? 'none' : '1px solid var(--color-border)' }}
+              >
+                <FilterListIcon fontSize="small" />
+                <span style={{ display: 'inline-block' }}>ตัวกรอง</span>
+                {activeFiltersCount > 0 && (
+                  <span style={{ background: 'white', color: 'var(--color-primary)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, marginLeft: 2 }}>
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={enterReorderMode}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '0 16px',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text-secondary)',
+                  fontWeight: 600
+                }}
+              >
+                <SwapVertIcon fontSize="small" style={{ color: 'var(--color-primary)' }} />
+                <span>จัดลำดับคิว</span>
+              </button>
             </div>
-            <button 
-              className={`btn ${activeFiltersCount > 0 ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => setShowFilterModal(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 16px', border: activeFiltersCount > 0 ? 'none' : '1px solid var(--color-border)' }}
-            >
-              <FilterListIcon fontSize="small" />
-              <span style={{ display: 'inline-block' }}>ตัวกรอง</span>
-              {activeFiltersCount > 0 && (
-                <span style={{ background: 'white', color: 'var(--color-primary)', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, marginLeft: 2 }}>
-                  {activeFiltersCount}
-                </span>
-              )}
-            </button>
-          </div>
+          ) : null}
 
-        {loading ? (
+        {reorderMode ? (
+          <div>
+            {/* Top Control Panel */}
+            <div className="card" style={{ padding: '14px 18px', marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <SwapVertIcon style={{ color: 'var(--color-primary)' }} />
+                  <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--color-text-primary)' }}>จัดลำดับกำลังพล</span>
+                  <span className="badge badge-gray" style={{ fontSize: 11 }}>
+                    {reorderFiltered.length} นาย
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="btn btn-ghost btn-sm" onClick={handleReorderCancel}>
+                    ยกเลิก
+                  </button>
+                  <button className="btn btn-primary btn-sm" onClick={handleReorderSave} disabled={saving}>
+                    {saving ? 'กำลังบันทึก...' : 'บันทึก'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Action and Filter Toolbar */}
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', paddingTop: 12, borderTop: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>เรียง:</span>
+                  <select
+                    className="select"
+                    style={{ fontSize: 13, padding: '4px 8px', height: 32 }}
+                    onChange={e => { if (e.target.value) handleAutoSort(e.target.value); e.target.value = ''; }}
+                    defaultValue=""
+                  >
+                    <option value="" disabled>เลือกวิธีเรียง...</option>
+                    <option value="batch_name">ผลัด + ชื่อ (ก-ฮ)</option>
+                    <option value="batch_num">ผลัด + เลขคิวเดิม</option>
+                    <option value="duty_count">จำนวนเวร (น้อย→มาก)</option>
+                    <option value="name">ชื่อ (ก-ฮ)</option>
+                  </select>
+                </div>
+
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={handleRenumber}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, height: 32, fontSize: 12, border: '1px solid var(--color-border)' }}
+                >
+                  <FormatListNumberedIcon fontSize="small" style={{ color: 'var(--color-primary)' }} />
+                  <span>รีเซ็ตเลขคิว</span>
+                </button>
+
+                {batches.length > 1 && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>ผลัด:</span>
+                    <button
+                      className={`btn btn-sm ${reorderBatch === 'all' ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => setReorderBatch('all')}
+                      style={{ height: 30, padding: '0 10px', fontSize: 12, border: reorderBatch === 'all' ? 'none' : '1px solid var(--color-border)' }}
+                    >
+                      ทั้งหมด ({reorderList.length})
+                    </button>
+                    {batches.map(b => (
+                      <button
+                        key={b}
+                        className={`btn btn-sm ${reorderBatch === b ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() => setReorderBatch(b)}
+                        style={{ height: 30, padding: '0 10px', fontSize: 12, border: reorderBatch === b ? 'none' : '1px solid var(--color-border)' }}
+                      >
+                        ผลัด {b} ({reorderList.filter(p => p.batch === b).length})
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* List in EXACT same card format as normal view */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {reorderFiltered.map((p, i) => (
+                <div
+                  key={p.id}
+                  className="card"
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px' }}
+                >
+                  {/* Left: Sequence number and paired arrows */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-muted)', minWidth: 20, textAlign: 'center' }}>
+                      {i + 1}
+                    </span>
+                    <div style={{ display: 'inline-flex', borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-surface-2)', overflow: 'hidden' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleReorderMove(p.id, 'up')}
+                        disabled={i === 0}
+                        title="เลื่อนขึ้น"
+                        style={{
+                          padding: '3px 5px',
+                          border: 'none',
+                          background: 'transparent',
+                          cursor: i === 0 ? 'not-allowed' : 'pointer',
+                          color: i === 0 ? 'var(--color-border-light)' : 'var(--color-text-secondary)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <KeyboardArrowUpIcon style={{ fontSize: 18 }} />
+                      </button>
+                      <div style={{ width: 1, background: 'var(--color-border)' }} />
+                      <button
+                        type="button"
+                        onClick={() => handleReorderMove(p.id, 'down')}
+                        disabled={i === reorderFiltered.length - 1}
+                        title="เลื่อนลง"
+                        style={{
+                          padding: '3px 5px',
+                          border: 'none',
+                          background: 'transparent',
+                          cursor: i === reorderFiltered.length - 1 ? 'not-allowed' : 'pointer',
+                          color: i === reorderFiltered.length - 1 ? 'var(--color-border-light)' : 'var(--color-text-secondary)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <KeyboardArrowDownIcon style={{ fontSize: 18 }} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Center: EXACT same layout & badges as normal view */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ color: 'var(--color-primary-light)' }}>{p.rank}</span>
+                      <span className="truncate">{p.firstName} {p.lastName}</span>
+                      {p.isNCOEligible && <StarIcon titleAccess="สิบเวร" style={{ fontSize: 16, color: '#f59e0b' }} />}
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 3, flexWrap: 'wrap' }}>
+                      {p.bedNumber && (
+                        <span className="badge" style={{ fontSize: 10, background: 'var(--color-primary-light)', color: 'white' }}>
+                          เตียง {p.bedNumber}
+                        </span>
+                      )}
+                      <span className={`badge badge-${p.batch >= 691 ? 'junior' : 'senior'}`} style={{ fontSize: 10 }}>
+                        ผลัด {p.batch}
+                      </span>
+                      <span className={`badge badge-${p.status}`} style={{ fontSize: 10 }}>
+                        {STATUS_LABELS[p.status]}
+                      </span>
+                      <span className="badge badge-gray" style={{ fontSize: 10 }}>
+                        เวร {p.dutyCount || 0}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right: Direct queue number input */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                      คิวที่
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={p.num || 0}
+                      onChange={e => setReorderList(prev => prev.map(x => x.id === p.id ? { ...x, num: Number(e.target.value) || 0 } : x))}
+                      style={{
+                        width: 50,
+                        height: 32,
+                        textAlign: 'center',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: 'var(--color-text-primary)',
+                        background: 'var(--color-surface-2)',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: 6,
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Bottom Actions Bar */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+              <button className="btn btn-ghost btn-sm" onClick={handleReorderCancel}>
+                ยกเลิก
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={handleReorderSave} disabled={saving}>
+                {saving ? 'กำลังบันทึก...' : 'บันทึก'}
+              </button>
+            </div>
+          </div>
+        ) : loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {[1,2,3,4,5].map(i => <div key={i} className="skeleton" style={{ height: 64 }} />)}
           </div>
@@ -575,9 +877,11 @@ function PersonnelPageInner() {
         )}
       </div>
 
-      <button className="fab" onClick={() => setEditPerson('new')} aria-label="เพิ่มกำลังพล">
-        <AddIcon />
-      </button>
+      {!reorderMode && (
+        <button className="fab" onClick={() => setEditPerson('new')} aria-label="เพิ่มกำลังพล">
+          <AddIcon />
+        </button>
+      )}
 
       {showImport && (
         <ExcelImportModal onClose={() => setShowImport(false)} onImport={handleImport} />
@@ -599,7 +903,7 @@ function PersonnelPageInner() {
               <h2 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <FilterListIcon fontSize="small" /> ตัวกรองกำลังพล
               </h2>
-              <button className="btn-icon btn-sm" onClick={() => setShowFilterModal(false)}>✕</button>
+              <button className="btn-icon btn-sm" onClick={() => setShowFilterModal(false)}><CloseIcon fontSize="small" /></button>
             </div>
             
             <div style={{ overflowY: 'auto', paddingRight: 4, flex: 1, paddingBottom: 20 }}>
