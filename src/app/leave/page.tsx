@@ -8,6 +8,7 @@ import BeachAccessIcon from '@mui/icons-material/BeachAccess';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
+import CloseIcon from '@mui/icons-material/Close';
 import InfoIcon from '@mui/icons-material/Info';
 import {
   Box,
@@ -172,12 +173,12 @@ export default function LeavePage() {
     <>
       <PageHeader
         title="จัดการการลา"
-        description="บันทึกการลากำลังพล ติดตามวันกลับ และประวัติการลา"
+        description="บันทึกการลากำลังพล"
         action={
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <IconButton onClick={loadData} disabled={loading} size="small" aria-label="รีเฟรช">
+            {/* <IconButton onClick={loadData} disabled={loading} size="small" aria-label="รีเฟรช">
               <RefreshIcon fontSize="small" />
-            </IconButton>
+            </IconButton> */}
             <Button
               variant="contained"
               size="small"
@@ -216,6 +217,7 @@ export default function LeavePage() {
             borderRadius: 8,
             border: 'none',
             cursor: 'pointer',
+            fontFamily: 'inherit',
             fontSize: 13.5,
             fontWeight: activeTab === 'active' ? 600 : 500,
             backgroundColor: activeTab === 'active' ? 'rgba(0, 140, 255, 1)' : 'transparent',
@@ -241,6 +243,7 @@ export default function LeavePage() {
             borderRadius: 8,
             border: 'none',
             cursor: 'pointer',
+            fontFamily: 'inherit',
             fontSize: 13.5,
             fontWeight: activeTab === 'history' ? 600 : 500,
             backgroundColor: activeTab === 'history' ? 'rgba(0, 140, 255, 1)' : 'transparent',
@@ -277,17 +280,17 @@ export default function LeavePage() {
                   style={{ padding: '12px 16px', cursor: 'pointer' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
-                    <strong style={{ fontSize: 15, color: 'var(--color-navy)' }}>
+                    <strong style={{ fontSize: 14, color: 'var(--color-navy)' }}>
                       {getPersonnelName(req)}
                     </strong>
                     {getPersonnelBatch(req) && (
-                      <span className="badge badge-slate" style={{ fontSize: 10 }}>
+                      <span className="badge badge-slate" style={{ fontSize: 11 }}>
                         {getPersonnelBatch(req)}
                       </span>
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: 'var(--color-text-muted)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5, color: 'var(--color-text-muted)' }}>
                     <span>
                       <span>วันที่: </span>
                       <strong style={{ color: 'var(--color-text)' }}>
@@ -369,8 +372,16 @@ export default function LeavePage() {
       >
         {selectedRequest && (
           <>
-            <DialogTitle sx={{ fontWeight: 700, color: 'var(--color-navy)' }}>
-              รายละเอียดการลา
+            <DialogTitle sx={{ fontWeight: 700, color: 'var(--color-navy)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1.5 }}>
+              <span>รายละเอียดการลา</span>
+              <IconButton
+                size="small"
+                onClick={() => setSelectedRequest(null)}
+                aria-label="ปิด"
+                sx={{ color: 'text.secondary' }}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
             </DialogTitle>
             <DialogContent dividers>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: 14 }}>
@@ -391,7 +402,11 @@ export default function LeavePage() {
                     {selectedRequest.status === 'returned' ? (
                       <span className="badge badge-green">กลับเข้าปฏิบัติหน้าที่แล้ว</span>
                     ) : (
-                      <RemainingBadge endDate={selectedRequest.endDate} />
+                      // <RemainingBadge endDate={selectedRequest.endDate} />
+                      <Typography>ลาเยี่ยมญาติ</Typography>
+                      
+                      // <span className="badge badge-green">ลาเยี่ยมญาติ</span>
+                      
                     )}
                   </div>
                 </div>
@@ -418,7 +433,7 @@ export default function LeavePage() {
                     size="small"
                     variant="contained"
                     color="warning"
-                    startIcon={<EditIcon fontSize="small" />}
+                    // startIcon={<EditIcon fontSize="small" />}
                     onClick={() => {
                       const req = selectedRequest;
                       setSelectedRequest(null);
@@ -427,7 +442,7 @@ export default function LeavePage() {
                     }}
                     sx={{ textTransform: 'none', borderRadius: 2 }}
                   >
-                    ลาต่อ / แก้ไข
+                    แก้ไข
                   </Button>
                   <Button
                     size="small"
@@ -440,18 +455,10 @@ export default function LeavePage() {
                     }}
                     sx={{ textTransform: 'none', borderRadius: 2 }}
                   >
-                    กลับเข้าปฏิบัติหน้าที่
+                    กลับมาประจำการ
                   </Button>
                 </>
               )}
-              <Button 
-                color="error"
-                variant="contained"
-                onClick={() => setSelectedRequest(null)} 
-                sx={{ textTransform: 'none', borderRadius: 2  }}
-              >
-                ปิด
-              </Button>
             </DialogActions>
           </>
         )}
