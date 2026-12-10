@@ -76,6 +76,7 @@ async function fixTodayData() {
   const DEFAULT_TASKS = [
     { title: 'บก.ร้อย', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'คลังผ้า', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
+    { title: 'คลังโต๊ะ', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'คลังโยธา', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'รถไถ', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'ตัดหญ้า', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
@@ -84,6 +85,7 @@ async function fixTodayData() {
     { title: 'ชุดช่าง บก.พัน', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'ป่วย', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'ตร.ศบบ.', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
+    { title: 'รพ.อปร.', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
     { title: 'บ้านพัก ผบ.ศบบ.', category: 'รปจ', location: '', count: '', countSenior: '', countJunior: '', status: 'todo', isFixed: true },
   ];
 

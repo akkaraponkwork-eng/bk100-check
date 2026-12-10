@@ -351,32 +351,27 @@ export default function DutyCheckPage() {
     const blanks = Array.from({ length: firstDayOfWeek });
 
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6 flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-sky-700">
-            <CalendarMonthIcon />
-            <h1 className="text-xl font-bold">เลือกวันที่ปฏิบัติงาน</h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setCurrentMonth(prev => subMonths(prev, 1))}
-              className="rounded-full p-2 hover:bg-gray-100"
-            >
-              <ChevronLeftIcon />
-            </button>
-            <span className="min-w-[120px] text-center font-semibold text-gray-700">
-              {format(currentMonth, 'MMMM yyyy', { locale: th })}
-            </span>
-            <button
-              onClick={() => setCurrentMonth(prev => addMonths(prev, 1))}
-              className="rounded-full p-2 hover:bg-gray-100"
-            >
-              <ChevronRightIcon />
-            </button>
-          </div>
+      <div className="w-full">
+        <div className="mb-4 flex items-center justify-between bg-white px-4 py-3 border-b border-gray-200">
+          <button
+            onClick={() => setCurrentMonth(prev => subMonths(prev, 1))}
+            className="rounded-xl border border-gray-200 p-2 hover:bg-gray-50"
+          >
+            <ChevronLeftIcon />
+          </button>
+          <span className="text-center font-bold text-gray-800">
+            {format(currentMonth, 'MMMM yyyy', { locale: th })}
+          </span>
+          <button
+            onClick={() => setCurrentMonth(prev => addMonths(prev, 1))}
+            className="rounded-xl border border-gray-200 p-2 hover:bg-gray-50"
+          >
+            <ChevronRightIcon />
+          </button>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
+        <div className="mx-auto max-w-4xl px-4 pb-8">
+          <div className="rounded-2xl bg-white p-4 sm:p-6 shadow-sm">
           <div className="grid grid-cols-7 gap-2 mb-2 text-center text-sm font-semibold text-gray-500">
             {['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => (
               <div key={d} className="py-2">{d}</div>
@@ -406,6 +401,7 @@ export default function DutyCheckPage() {
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
       </div>

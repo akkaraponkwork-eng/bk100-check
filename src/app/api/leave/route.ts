@@ -296,3 +296,46 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const id = req.nextUrl.searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ error: 'Missing leave id' }, { status: 400 });
+    }
+
+    const { auth, sheetId } = getSheetAuth();
+    const sheets = google.sheets({ version: 'v4', auth });
+
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: sheetId,
+      range: 'Leave!A:K',
+    });
+    const rows = res.data.values || [];
+    const rowIndex = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+
+    if (rowIndex === -1) {
+      return NextResponse.json({ error: 'Leave request not found' }, { status: 404 });
+    }
+
+    const rowNum = rowIndex + 1;
+    const existingRow = rows[rowIndex];
+    const personnelId = existingRow[1];
+    const status = existingRow[6];
+
+    await sheets.spreadsheets.values.clear({
+      spreadsheetId: sheetId,
+      range: `Leave!A${rowNum}:K${rowNum}`,
+    });
+
+    if (status === 'active' && personnelId) {
+      await updatePersonnelStatus(sheets, sheetId, personnelId, 'ว่าง');
+    }
+
+    return NextResponse.json({ success: true, id });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Error';
+    console.error('DELETE Leave Error:', msg);
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}

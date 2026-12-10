@@ -317,6 +317,7 @@ export default function LeaveHistoryCalendar({ leaves, onSelectLeave }: LeaveHis
                   }}
                 >
                   <div
+                    onClick={() => row.leaves[0] && onSelectLeave(row.leaves[0])}
                     style={{
                       width: 180,
                       minWidth: 180,
@@ -329,6 +330,7 @@ export default function LeaveHistoryCalendar({ leaves, onSelectLeave }: LeaveHis
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'center',
+                      cursor: 'pointer',
                     }}
                   >
                     <div

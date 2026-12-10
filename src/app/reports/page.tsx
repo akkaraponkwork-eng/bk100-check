@@ -17,6 +17,7 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import { format, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { exportToExcel } from '@/utils/export';
+import LeaveStatsReport from '@/components/reports/LeaveStatsReport';
 import type { DutyShift, Personnel } from '@/types';
 
 // ==================== 1. Daily Duty Report ====================
@@ -257,146 +258,7 @@ function DutySummaryReport() {
   );
 }
 
-// ==================== 3. Leave Stats Report ====================
-function LeaveStatsReport() {
-  const [year, setYear] = useState(new Date().getFullYear().toString());
-  const [personnel, setPersonnel] = useState<Personnel[]>([]);
-  const [allLeaves, setAllLeaves] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [pRes, lRes] = await Promise.all([
-        fetch('/api/personnel'),
-        fetch('/api/leave')
-      ]);
-      const pData = await pRes.json();
-      const lData = await lRes.json();
-
-      setPersonnel(pData.personnel || []);
-      setAllLeaves(lData.allRequests || []);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const getLeaveStats = () => {
-    const stats: Record<string, { count: number, days: number }> = {};
-    allLeaves.forEach(leave => {
-      if (leave.status === 'approved' && leave.startDate.startsWith(year)) {
-        const pId = leave.personnelId;
-        if (!stats[pId]) stats[pId] = { count: 0, days: 0 };
-
-        stats[pId].count += 1;
-
-        // Calculate days between start and end (inclusive)
-        const start = new Date(leave.startDate);
-        const end = new Date(leave.endDate);
-        const diffTime = Math.abs(end.getTime() - start.getTime());
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-        stats[pId].days += diffDays;
-      }
-    });
-    return stats;
-  };
-
-  const handleExport = () => {
-    const stats = getLeaveStats();
-    const data = personnel.map((p, index) => ({
-      'ลำดับ': index + 1,
-      'ยศ': p.rank,
-      'ชื่อ': p.firstName,
-      'นามสกุล': p.lastName,
-      'ผลัด': p.batch,
-      'จำนวนครั้งที่ลา (ครั้ง)': stats[p.id]?.count || 0,
-      'จำนวนวันที่ลา (วัน)': stats[p.id]?.days || 0
-    }));
-    exportToExcel(data, `สถิติการลา_${year}`, 'LeaveStats');
-  };
-
-  const stats = getLeaveStats();
-
-  return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 700 }}>สถิติการลากำลังพล</Typography>
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <select
-            className="select"
-            value={year}
-            onChange={e => setYear(e.target.value)}
-            style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--color-border)' }}
-          >
-            {[0, 1, 2].map(i => {
-              const y = new Date().getFullYear() - i;
-              return <option key={y} value={y}>{y}</option>;
-            })}
-          </select>
-          <Button variant="contained" startIcon={<DownloadIcon />} onClick={handleExport} disabled={loading}>
-            Export Excel
-          </Button>
-        </Box>
-      </Box>
-
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress /></Box>
-      ) : (
-        <Box className="print-area">
-          <Typography variant="h5" align="center" sx={{ fontWeight: 700 }} gutterBottom>
-            สถิติการลากำลังพล (เฉพาะที่อนุมัติแล้ว)
-          </Typography>
-          <Typography variant="subtitle1" align="center" gutterBottom color="text.secondary">
-            ประจำปี พ.ศ. {parseInt(year) + 543}
-          </Typography>
-
-          <Box sx={{ mt: 4, overflowX: 'auto' }}>
-            <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid var(--color-border)' }}>
-              <thead>
-                <tr style={{ backgroundColor: 'var(--color-surface-2)' }}>
-                  <th style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center' }}>ลำดับ</th>
-                  <th style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'left' }}>ยศ-ชื่อ-นามสกุล</th>
-                  <th style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center' }}>ผลัด</th>
-                  <th style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center' }}>จำนวนครั้งที่ลา</th>
-                  <th style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center' }}>รวมจำนวนวัน</th>
-                </tr>
-              </thead>
-              <tbody>
-                {personnel.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-                      ไม่มีข้อมูล (No Data)
-                    </td>
-                  </tr>
-                ) : (
-                  personnel.map((p, index) => (
-                    <tr key={p.id}>
-                      <td data-label="ลำดับ" style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center', width: '60px' }}>{index + 1}</td>
-                      <td data-label="ยศ-ชื่อ-นามสกุล" style={{ padding: '12px', border: '1px solid var(--color-border)' }}>{p.rank}{p.firstName} {p.lastName}</td>
-                      <td data-label="ผลัด" style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center' }}>{p.batch}</td>
-                      <td data-label="จำนวนครั้งที่ลา" style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center' }}>
-                        {stats[p.id]?.count || 0}
-                      </td>
-                      <td data-label="รวมจำนวนวัน" style={{ padding: '12px', border: '1px solid var(--color-border)', textAlign: 'center', fontWeight: 600, color: 'var(--color-primary-dark)' }}>
-                        {stats[p.id]?.days || 0}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </Box>
-        </Box>
-      )}
-    </Box>
-  );
-}
+// LeaveStatsReport extracted to @/components/reports/LeaveStatsReport
 
 // ==================== 4. NCO Duty Report ====================
 function NCODutyReport() {

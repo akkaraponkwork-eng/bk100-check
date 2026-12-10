@@ -7,6 +7,7 @@ import { getTaskTotal } from './TaskCard';
 export const ROUTINE_TITLES = [
   'บก.ร้อย',
   'คลังผ้า',
+  'คลังโต๊ะ',
   'คลังโยธา',
   'รถไถ',
   'ตัดหญ้า',
@@ -15,6 +16,7 @@ export const ROUTINE_TITLES = [
   'ชุดช่าง บก.พัน',
   'ป่วย',
   'ตร.ศบบ.',
+  'รพ.อปร.',
   'บ้านพัก ผบ.ศบบ.',
 ];
 

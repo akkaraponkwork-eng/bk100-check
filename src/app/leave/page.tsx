@@ -9,6 +9,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditIcon from '@mui/icons-material/Edit';
 import CloseIcon from '@mui/icons-material/Close';
+import DeleteIcon from '@mui/icons-material/Delete';
 import InfoIcon from '@mui/icons-material/Info';
 import {
   Box,
@@ -123,6 +124,24 @@ export default function LeavePage() {
     } catch (e) {
       console.error(e);
       showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+    }
+  };
+
+  const handleDeleteLeave = async (id: string) => {
+    try {
+      const res = await fetch(`/api/leave?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Failed to delete leave');
+      }
+      showToast('ลบประวัติการลาเรียบร้อยแล้ว', 'success');
+      setSelectedRequest(null);
+      loadData();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'เกิดข้อผิดพลาดในการลบ';
+      showToast(msg, 'error');
     }
   };
 
@@ -427,6 +446,18 @@ export default function LeavePage() {
               </Box>
             </DialogContent>
             <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, pb: 2 }}>
+              {selectedRequest.status === 'returned' && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="error"
+                  startIcon={<DeleteIcon fontSize="small" />}
+                  onClick={() => handleDeleteLeave(selectedRequest.id)}
+                  sx={{ textTransform: 'none', borderRadius: 2 }}
+                >
+                  ลบประวัติ
+                </Button>
+              )}
               {selectedRequest.status !== 'returned' && (
                 <>
                   <Button

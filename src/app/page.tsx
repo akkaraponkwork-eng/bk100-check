@@ -201,7 +201,7 @@ export default function DashboardPage() {
         ) : (
           <div className="stat-cards-grid">
             <StatCard
-              icon={<GroupIcon />} label="กำลังพลทั้งหมด" value={personnel.length}
+              icon={<GroupIcon />} label="กำลังพลทั้งหมด" value={personnel.filter(p => p.status !== 'out_of_service' && p.status !== 'ปลดประจำการ').length}
               sub={`พลฯ ${privatesCount} | นายสิบ ${ncosCount}`}
               accent="#3b82f6"
               onClick={() => setShowPersonnelModal(true)}

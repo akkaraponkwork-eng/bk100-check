@@ -336,6 +336,54 @@ export async function POST(request: NextRequest) {
           type: 'text',
           text: summaryText
         }]);
+      } else if (text === 'เช็คคนลา' || text === 'คนลา' || text === 'เช็คลา') {
+        const { auth, sheetId } = getSheetAuth();
+        const sheets = google.sheets({ version: 'v4', auth });
+
+        const [leaveRes, pRes] = await Promise.all([
+          sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: 'Leave!A:K' }),
+          sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: 'Personnel!A:F' }),
+        ]);
+
+        const pMap: Record<string, string> = {};
+        (pRes.data.values || []).slice(1).forEach((r) => {
+          if (r[0]) pMap[r[0]] = `${r[1] || ''}${r[2] || ''} ${r[3] || ''}`.trim();
+        });
+
+        const activeLeaves = (leaveRes.data.values || [])
+          .slice(1)
+          .filter((r) => r[0] && (r[6] === 'active' || r[6] === 'approved'));
+
+        if (activeLeaves.length === 0) {
+          await replyLineMessage(replyToken, [{
+            type: 'text',
+            text: '✅ ไม่มีกำลังพลที่กำลังลาอยู่ครับ',
+          }]);
+        } else {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          const lines = activeLeaves.map((r, idx) => {
+            const name = pMap[r[1]] || r[1];
+            const start = r[3] || '';
+            const end = r[4] || '';
+            let remainText = 'ไม่มีกำหนด';
+            if (end) {
+              const endDate = new Date(`${end}T00:00:00`);
+              const diff = Math.round((endDate.getTime() - today.getTime()) / 86400000);
+              if (diff > 0) remainText = `เหลือ ${diff} วัน`;
+              else if (diff === 0) remainText = 'กลับวันนี้';
+              else remainText = `เกินกำหนด ${Math.abs(diff)} วัน`;
+            }
+            const rangeText = end ? `${start} ถึง ${end}` : `${start} - ไม่มีกำหนด`;
+            return `${idx + 1}. ${name}\n   📅 ${rangeText} (${remainText})`;
+          });
+
+          await replyLineMessage(replyToken, [{
+            type: 'text',
+            text: `🏖️ กำลังพลที่กำลังลาอยู่ (${activeLeaves.length} นาย)\n\n${lines.join('\n')}`,
+          }]);
+        }
       } else if (text.includes('น้องบก')) {
         await replyLineMessage(replyToken, [
           {
