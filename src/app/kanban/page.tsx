@@ -107,10 +107,18 @@ export default function DutyCheckPage() {
       }
 
       const dateData = await dateRes.json();
+      const mergeMissingRoutineTasks = (list: KanbanTask[]) => {
+        const existingTitles = new Set(list.map(t => t.title));
+        const missing = DEFAULT_TASKS
+          .filter(dt => !existingTitles.has(dt.title))
+          .map(dt => ({ ...dt, id: crypto.randomUUID(), date }));
+        return [...list, ...missing];
+      };
+
       if (dateData.record) {
         const r = dateData.record;
         setTotalCompany(r.totalCompany);
-        setTasks(r.tasks.map((t: KanbanTask) => ({ ...t, id: t.id || crypto.randomUUID() })));
+        setTasks(mergeMissingRoutineTasks(r.tasks.map((t: KanbanTask) => ({ ...t, id: t.id || crypto.randomUUID() }))));
       } else {
         // No data for this date — pre-fill from latest record (carry over counts from evening)
         const latestRes = await fetch('/api/records?latest=true', { cache: 'no-store' });
@@ -126,7 +134,7 @@ export default function DutyCheckPage() {
             date: date,
             isFixed: true,
           }));
-          setTasks(templateTasks);
+          setTasks(mergeMissingRoutineTasks(templateTasks));
         } else {
           setTotalCompany('');
           setTasks(DEFAULT_TASKS.map(t => ({ ...t, id: crypto.randomUUID(), date: date })));
