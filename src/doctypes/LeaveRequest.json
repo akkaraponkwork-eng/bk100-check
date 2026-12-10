@@ -64,7 +64,7 @@
       "type": "Select",
       "label": "ประเภทการลา",
       "sheetHeader": "leaveType",
-      "required": true,
+      "required": false,
       "list": true,
       "form": true,
       "options": [
@@ -96,8 +96,8 @@
       "type": "Number",
       "label": "จำนวนวัน",
       "sheetHeader": "days",
-      "computed": "business",
-      "readOnly": true,
+      "required": true,
+      "readOnly": false,
       "list": true,
       "form": true
     },
@@ -110,6 +110,8 @@
       "list": true,
       "form": true,
       "options": [
+        { "label": "กำลังลา", "value": "active" },
+        { "label": "กลับแล้ว", "value": "returned" },
         { "label": "รออนุมัติ", "value": "pending" },
         { "label": "อนุมัติแล้ว", "value": "approved" },
         { "label": "ไม่อนุมัติ", "value": "rejected" },

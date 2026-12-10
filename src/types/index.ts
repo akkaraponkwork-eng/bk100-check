@@ -163,26 +163,39 @@ export interface AppUser {
 }
 
 // ==================== Leave Management ====================
-export type LeaveType = 'เยี่ยมญาติ';
-export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type LeaveType = 'เยี่ยมญาติ' | 'ลากิจ' | 'ลาป่วย' | 'พักผ่อนประจำปี';
+export type LeaveStatus = 'active' | 'returned' | 'pending' | 'approved' | 'rejected' | 'cancelled';
 
 export interface LeaveRequest {
   id: string;
   personnelId: string;
-  type: LeaveType;
+  type?: LeaveType | string;
   startDate: string;   // yyyy-MM-dd
   endDate: string;     // yyyy-MM-dd
+  days?: number;
   reason?: string;
   status: LeaveStatus;
-  approvedBy?: string; // personnelId of approver
+  approvedBy?: string; // personnelId of approver / admin
   approvedAt?: string; // ISO datetime
+  returnedAt?: string; // ISO datetime
   createdAt: string;   // ISO datetime
+  personnel?: {
+    id: string;
+    rank: string;
+    firstName: string;
+    lastName: string;
+    batch: number;
+    status: string;
+  };
 }
 
 export const LEAVE_STATUS_LABELS: Record<LeaveStatus, string> = {
+  active: 'กำลังลา',
+  returned: 'กลับแล้ว',
   pending: 'รออนุมัติ',
   approved: 'อนุมัติแล้ว',
   rejected: 'ไม่อนุมัติ',
+  cancelled: 'ยกเลิก',
 };
 
 // ==================== Org Chart (ทำเนียบ) ====================

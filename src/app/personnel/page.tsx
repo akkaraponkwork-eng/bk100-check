@@ -501,7 +501,15 @@ function PersonnelPageInner() {
       if (swapVisibleIdx < 0 || swapVisibleIdx >= visibleIds.length) return prev;
       const realIdxA = list.findIndex(p => p.id === visibleIds[visibleIdx]);
       const realIdxB = list.findIndex(p => p.id === visibleIds[swapVisibleIdx]);
-      [list[realIdxA], list[realIdxB]] = [list[realIdxB], list[realIdxA]];
+
+      // Swap items AND their queue numbers (num) so duty order updates immediately
+      const numA = list[realIdxA].num;
+      const numB = list[realIdxB].num;
+      const itemA = { ...list[realIdxA], num: numB };
+      const itemB = { ...list[realIdxB], num: numA };
+
+      list[realIdxA] = itemB;
+      list[realIdxB] = itemA;
       return list;
     });
   };
@@ -530,19 +538,15 @@ function PersonnelPageInner() {
           default: return 0;
         }
       });
-      return list;
+      // Re-assign sequential queue numbers matching the new auto-sort order
+      return list.map((item, idx) => ({ ...item, num: idx + 1 }));
     });
+    showToast('จัดเรียงและอัปเดตหมายเลขคิวใหม่แล้ว');
   };
 
   const handleRenumber = () => {
-    setReorderList(prev => {
-      let counter = 0;
-      return prev.map(p => {
-        if (p.rank === 'พลฯ') { counter++; return { ...p, num: counter }; }
-        return { ...p, num: 0 };
-      });
-    });
-    showToast('รีเซ็ตเลขคิวแล้ว');
+    setReorderList(prev => prev.map((p, idx) => ({ ...p, num: idx + 1 })));
+    showToast('รีเซ็ตเลขคิวเรียงลำดับ 1 ถึง ' + reorderList.length + ' แล้ว');
   };
 
   const handleReorderSave = async () => {

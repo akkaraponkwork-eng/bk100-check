@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { format, parseISO } from 'date-fns';
 import { th } from 'date-fns/locale';
-import type { Personnel, DutyShift, NCODuty, KanbanTask, ExceptionEntry, Mission, MissionYearlySummary } from '@/types';
+import type { Personnel, DutyShift, NCODuty, KanbanTask, ExceptionEntry, Mission, MissionYearlySummary, LeaveRequest } from '@/types';
 import GroupIcon from '@mui/icons-material/Group';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import PersonIcon from '@mui/icons-material/Person';
@@ -24,6 +24,7 @@ import NcoDetailModal from '@/components/dashboard/NcoDetailModal';
 import DutyDetailModal from '@/components/dashboard/DutyDetailModal';
 import LeaveDetailModal from '@/components/dashboard/LeaveDetailModal';
 import PersonnelDetailModal from '@/components/dashboard/PersonnelDetailModal';
+import ActiveLeavesTable from '@/components/dashboard/ActiveLeavesTable';
 
 // ==================== Main Dashboard ====================
 export default function DashboardPage() {
@@ -34,6 +35,7 @@ export default function DashboardPage() {
   const [exceptions, setExceptions] = useState<ExceptionEntry[]>([]);
   const [todayMissions, setTodayMissions] = useState<Mission[]>([]);
   const [yearlySummary, setYearlySummary] = useState<MissionYearlySummary | null>(null);
+  const [activeLeaves, setActiveLeaves] = useState<LeaveRequest[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [loadedAt, setLoadedAt] = useState<string>('');
@@ -61,7 +63,7 @@ export default function DashboardPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [pRes, dRes, ncoRes, recRes, metaRes, botRes, misRes, misSumRes] = await Promise.allSettled([
+      const [pRes, dRes, ncoRes, recRes, metaRes, botRes, misRes, misSumRes, leaveRes] = await Promise.allSettled([
         fetch('/api/personnel'),
         fetch(`/api/duty?date=${todayStr}`),
         fetch(`/api/nco?month=${currentMonth}`),
@@ -70,6 +72,7 @@ export default function DashboardPage() {
         fetch('/api/bot-settings'),
         fetch(`/api/missions?date=${todayStr}`),
         fetch(`/api/missions/summary?year=${currentYear}`),
+        fetch('/api/leave'),
       ]);
 
       if (pRes.status === 'fulfilled') {
@@ -112,6 +115,10 @@ export default function DashboardPage() {
       if (misSumRes && misSumRes.status === 'fulfilled') {
         const data = await misSumRes.value.json();
         setYearlySummary(data.summary || null);
+      }
+      if (leaveRes && leaveRes.status === 'fulfilled') {
+        const data = await leaveRes.value.json();
+        setActiveLeaves(data.activeLeaves || []);
       }
       setLoadedAt(format(new Date(), 'HH:mm'));
     } catch (e) {
@@ -256,6 +263,7 @@ export default function DashboardPage() {
 
             {/* Right Column */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <ActiveLeavesTable leaves={activeLeaves} />
               {personnel.length > 0 && <PersonnelChart personnel={personnel} />}
               {lastRecord && <TaskDistribution tasks={lastRecord.tasks} recordDate={lastRecord.date} />}
             </div>

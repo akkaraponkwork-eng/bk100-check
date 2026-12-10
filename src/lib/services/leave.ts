@@ -22,6 +22,23 @@ export class LeavePolicy {
   }
 
   /**
+   * คำนวณวันสิ้นสุดการลา (inclusive ของ startDate)
+   * เช่น startDate = 2026-12-10, days = 3 -> endDate = 2026-12-12
+   */
+  static calculateEndDate(startDateStr: string, days: number): string {
+    if (!Number.isInteger(days) || days < 1) {
+      throw new Error('Days must be a positive integer');
+    }
+    const parts = startDateStr.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) {
+      throw new Error('Invalid startDate format (expected yyyy-MM-dd)');
+    }
+    const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    date.setUTCDate(date.getUTCDate() + (days - 1));
+    return date.toISOString().split('T')[0];
+  }
+
+  /**
    * ดึงสิทธิ์วันลาของกำลังพล (Mock)
    */
   static async getEntitlement(personnelId: string, leaveType: string): Promise<number> {
